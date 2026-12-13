@@ -1,0 +1,17 @@
+{
+  "name": "faccao-bot",
+  "version": "1.0.0",
+  "description": "Bot de gestão de facção para servidores FiveM",
+  "main": "src/index.js",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/index.js",
+    "deploy": "node src/deploy-commands.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.0",
+    "discord.js": "^14.28.0",
+    "dotenv": "^17.0.0"
+  }
+}
