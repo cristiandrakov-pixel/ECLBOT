@@ -7,7 +7,9 @@ const paineis = require('../database/painelRepo');
 const { exigir } = require('../utils/permissoes');
 const { responder, adiar } = require('../utils/respostas');
 const { montarCalendario } = require('../utils/calendario');
-const { criarEmbed } = require('../utils/texto');
+const { criarEmbed, numero } = require('../utils/texto');
+const { PRODUTOS, COMISSAO_VENDEDOR } = require('../utils/produtos');
+const { montarHierarquia } = require('../utils/hierarquia');
 const { CATEGORIAS } = require('../utils/categorias');
 
 const capa = (guild, titulo, descricao) =>
@@ -33,15 +35,21 @@ const PAINEIS = {
     + '-# Consulte seu total com `/meta` e o top 10 com `/ranking`.',
     'farm:abrir:farm', 'Registrar Farm'),
   vendas: (guild) => {
-    const painel = painelBotao(guild, '🎀 ・ Central de Vendas',
-      'Calcule o valor com desconto de parceria e registre suas vendas.\n\n'
-      + '### Ferramentas\n- **Registrar Venda:** contabiliza o valor recebido\n- **Calculadora:** total com o desconto da parceria\n\n'
-      + '-# Veja os descontos com `/parceria listar`.',
-      'farm:abrir:venda', 'Registrar Venda');
-    painel.components[0].addComponents(
-      new ButtonBuilder().setCustomId('calc:abrir').setLabel('Calculadora').setEmoji('🎀').setStyle(ButtonStyle.Secondary),
-    );
-    return painel;
+    const precos = Object.values(PRODUTOS)
+      .map((p) => `- ${p.emoji} **${p.nome}:** R$ ${numero(p.parceria)} com parceria ・ R$ ${numero(p.sem)} sem parceria`)
+      .join('\n');
+    const botaoVenda = (id, rotulo, emoji) =>
+      new ButtonBuilder().setCustomId(id).setLabel(rotulo).setEmoji(emoji).setStyle(ButtonStyle.Secondary);
+    return {
+      embeds: [capa(guild, '🎀 ・ Central de Vendas',
+        `Registre suas vendas. O valor é calculado automaticamente.\n\n### Tabela de preços (unidade)\n${precos}\n\n`
+        + `### Como registrar\n1. Escolha **com** ou **sem** parceria\n2. Informe produto, quantidade e comprador\n3. Anexe o comprovante\n\n`
+        + `-# O vendedor recebe ${COMISSAO_VENDEDOR * 100}% do valor de cada venda.`)],
+      components: [new ActionRowBuilder().addComponents(
+        botaoVenda('farm:abrir:parceria', 'Com Parceria', '🩷'),
+        botaoVenda('farm:abrir:sem', 'Sem Parceria', '🌸'),
+      )],
+    };
   },
   embed: (guild) => painelBotao(guild, '🩷 ・ Gerador de Embed',
     'Crie comunicados no padrão visual da facção.\n\nEscolha o canal, escreva o título e o texto e, se quiser, anexe uma imagem.',
@@ -59,6 +67,7 @@ const PAINEIS = {
     )],
   }),
   calendario: () => montarCalendario(),
+  hierarquia: montarHierarquia,
 };
 
 module.exports = {
@@ -68,10 +77,11 @@ module.exports = {
     .addStringOption((o) => o.setName('tipo').setDescription('Qual painel').setRequired(true).addChoices(
       { name: 'Setagem', value: 'setagem' },
       { name: 'Farm', value: 'farm' },
-      { name: 'Vendas e calculadora', value: 'vendas' },
+      { name: 'Vendas', value: 'vendas' },
       { name: 'Gerador de Embed', value: 'embed' },
       { name: 'Tickets', value: 'tickets' },
       { name: 'Calendário de ações', value: 'calendario' },
+      { name: 'Hierarquia', value: 'hierarquia' },
     )),
   async execute(interaction) {
     if (!(await exigir(interaction, 'paineis'))) return;
@@ -79,8 +89,8 @@ module.exports = {
     const tipo = interaction.options.getString('tipo');
     const mensagem = await interaction.channel.send(PAINEIS[tipo](interaction.guild));
 
-    // Só o calendário é editado depois; mantém uma única cópia ativa.
-    if (tipo === 'calendario') {
+    // Calendário e hierarquia são editados depois; mantém uma única cópia ativa.
+    if (tipo === 'calendario' || tipo === 'hierarquia') {
       const antigo = paineis.obter(tipo);
       if (antigo) {
         const canal = await interaction.client.channels.fetch(antigo.canal_id).catch(() => null);

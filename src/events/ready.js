@@ -3,6 +3,7 @@ const config = require('../config');
 const setagens = require('../database/setagemRepo');
 const tickets = require('../database/ticketRepo');
 const { atualizarCalendario } = require('../utils/calendario');
+const { atualizarHierarquia } = require('../utils/hierarquia');
 const { hojeISO } = require('../utils/datas');
 
 module.exports = {
@@ -21,6 +22,7 @@ module.exports = {
       .catch((erro) => console.error('[membros]', erro.message));
 
     await atualizarCalendario(client);
+    await atualizarHierarquia(client);
 
     // Redesenha o calendário quando o dia vira (e, com isso, a semana).
     let dia = hojeISO();

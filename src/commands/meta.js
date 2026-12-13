@@ -16,7 +16,9 @@ module.exports = {
 
     const itens = farm.porItem(alvo.id);
     const lista = (tipo, prefixo) =>
-      limitarLinhas(itens.filter((i) => i.tipo === tipo).map((i) => `${limpar(i.item)}: ${prefixo}${numero(i.total)}`), 1024) || '—';
+      limitarLinhas(itens.filter((i) => i.tipo === tipo).map(
+        (i) => `${limpar(i.item)}: ${i.unidades ? `${numero(i.unidades)} un. ・ ` : ''}${prefixo}${numero(i.total)}`,
+      ), 1024) || '—';
 
     await responder(interaction, {
       embeds: [criarEmbed('🌸 ・ Relatório da Semana')
@@ -25,6 +27,7 @@ module.exports = {
         .addFields(
           { name: '🌸 Farm total', value: `\`${numero(farm.total(alvo.id, 'farm'))}\``, inline: true },
           { name: '🎀 Vendas total', value: `\`R$ ${numero(farm.total(alvo.id, 'venda'))}\``, inline: true },
+          { name: '🩷 Sua parte nas vendas', value: `\`R$ ${numero(farm.comissao(alvo.id))}\``, inline: true },
           { name: '📦 Farm por item', value: lista('farm', '') },
           { name: '🩷 Vendas por item', value: lista('venda', 'R$ ') },
         )],

@@ -101,16 +101,17 @@ db.exec(`
     removida_por TEXT
   );
 
-  CREATE TABLE IF NOT EXISTS parcerias (
-    nome     TEXT PRIMARY KEY COLLATE NOCASE,
-    desconto INTEGER NOT NULL CHECK (desconto BETWEEN 1 AND 100)
-  );
-
   CREATE TABLE IF NOT EXISTS paineis (
     tipo        TEXT PRIMARY KEY,
     canal_id    TEXT NOT NULL,
     mensagem_id TEXT NOT NULL
   );
 `);
+
+// Colunas de venda (quantidade guarda o valor em R$; unidades, o que foi vendido).
+const colunas = db.prepare('PRAGMA table_info(farm)').all().map((c) => c.name);
+for (const [nome, tipo] of [['unidades', 'INTEGER'], ['comissao', 'INTEGER'], ['comprador', 'TEXT'], ['parceria', 'INTEGER']]) {
+  if (!colunas.includes(nome)) db.exec(`ALTER TABLE farm ADD COLUMN ${nome} ${tipo}`);
+}
 
 module.exports = db;

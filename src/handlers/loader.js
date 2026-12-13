@@ -18,7 +18,7 @@ const carregarComponentes = () =>
   new Collection(lerModulos('handlers', 'components').map((c) => [c.prefixo, c]));
 
 function carregarEventos(client) {
-  for (const evento of lerModulos('events')) {
+  for (const evento of lerModulos('events').flat()) {
     const executar = (...args) =>
       Promise.resolve(evento.execute(...args)).catch((erro) => console.error(`[${evento.name}]`, erro));
     client[evento.once ? 'once' : 'on'](evento.name, executar);

@@ -47,11 +47,16 @@ Para quem já era membro: `/canal-farm membro:`.
 2. Agende pelo painel do calendário (só marca a data).
 3. No dia, `/escalacao` publica as ações de hoje. Para ação marcada na hora, `/escalacao-agora`.
 
-## Vendas, parcerias e embeds
-- `/painel tipo:Farm` e `/painel tipo:Vendas e calculadora`, cada um no seu canal.
+## Vendas e embeds
+- `/painel tipo:Farm` e `/painel tipo:Vendas`, cada um no seu canal.
+- Preços e comissão (25%) ficam em `src/utils/produtos.js`.
 - `/definir-vendas canal:` separa os registros de venda dos de farm.
-- `/parceria adicionar|remover|listar` alimenta a calculadora.
 - `/painel tipo:Gerador de Embed` (permissão `embeds`).
+
+## Hierarquia
+`/painel tipo:Hierarquia` no canal desejado. Os cargos são achados pelo nome (ignorando emojis e acentos)
+e o painel se atualiza sozinho. Se um nome for diferente: `/hierarquia vincular`. Confira com `/hierarquia listar`.
+A ordem e as seções ficam em `src/utils/hierarquia.js`.
 
 ## Comandos
 | Comando | Permissão |
@@ -87,7 +92,7 @@ faccao-bot/
     │   ├── canal-farm.js
     │   ├── definir-escalacao.js
     │   ├── definir-vendas.js
-    │   ├── parceria.js
+    │   ├── hierarquia.js
     │   ├── escalacao.js
     │   ├── escalacao-agora.js
     │   ├── limpar-calendario.js
@@ -98,6 +103,7 @@ faccao-bot/
     │   └── resetar-farm.js
     ├── events/
     │   ├── channelDelete.js
+    │   ├── hierarquia.js
     │   ├── interactionCreate.js
     │   └── ready.js
     ├── handlers/
@@ -105,7 +111,6 @@ faccao-bot/
     │   ├── loader.js
     │   └── components/          # botões, menus e modals
     │       ├── acao.js
-    │       ├── calc.js
     │       ├── embed.js
     │       ├── farm.js
     │       ├── lista.js
@@ -129,9 +134,11 @@ faccao-bot/
         ├── datas.js
         ├── escalacao.js
         ├── eventoView.js
+        ├── hierarquia.js
         ├── logs.js
         ├── modal.js
         ├── permissoes.js
+        ├── produtos.js
         ├── respostas.js
         └── texto.js
 ```
