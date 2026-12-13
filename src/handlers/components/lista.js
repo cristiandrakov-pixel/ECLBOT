@@ -1,4 +1,4 @@
-// Botões da lista rápida (/criar-lista).
+// Botões da escalação criada na hora (/escalacao-agora).
 const { EmbedBuilder } = require('discord.js');
 const config = require('../../config');
 const eventos = require('../../database/eventoRepo');
@@ -17,7 +17,7 @@ module.exports = {
     if (acao === 'entrar' && (await barrarAdvertido(interaction))) return;
 
     const evento = eventos.obter(Number(arg));
-    if (!evento || evento.status !== 'aberto') return responder(interaction, 'Essa lista já foi encerrada.');
+    if (!evento || evento.status !== 'aberto') return responder(interaction, 'Essa escalação já foi encerrada.');
     const userId = interaction.user.id;
 
     if (acao === 'encerrar') {
@@ -28,21 +28,21 @@ module.exports = {
         .addFields({ name: '📌 Escalação final encerrada por', value: `<@${userId}>` })
         .setTimestamp();
       if (!(await enviarLog(interaction.client, config.canalLogAcoes, { embeds: [registro] }))) {
-        await responder(interaction, '⚠️ Lista encerrada, mas o canal de log está indisponível.');
+        await responder(interaction, '⚠️ Escalação encerrada, mas o canal de log está indisponível.');
       }
       return;
     }
 
     if (acao === 'entrar') {
       const resultado = eventos.inscrever(evento, userId);
-      if (resultado === 'repetido') return responder(interaction, 'Você já está na lista.');
+      if (resultado === 'repetido') return responder(interaction, 'Você já está na escalação.');
       await interaction.update(montarEvento(evento));
-      if (resultado === 'reserva') await responder(interaction, '⚠️ Lista cheia: você entrou na **reserva**.');
+      if (resultado === 'reserva') await responder(interaction, '⚠️ Escalação cheia: você entrou na **reserva**.');
       return;
     }
 
     const { saiu, promovido } = eventos.sair(evento, userId);
-    if (!saiu) return responder(interaction, 'Você não está na lista.');
+    if (!saiu) return responder(interaction, 'Você não está na escalação.');
     await interaction.update(montarEvento(evento));
     if (promovido) {
       await interaction.followUp({

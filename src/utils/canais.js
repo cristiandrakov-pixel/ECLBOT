@@ -41,10 +41,10 @@ async function criar(guild, userId, nome, passaporte) {
     content: `<@${userId}>`,
     allowedMentions: { users: [userId] },
     embeds: [criarEmbed('🌸 ・ Seu Chat de Farm').setDescription(
-      'Este é o seu espaço individual na facção.\n\n### Como registrar\n1. Envie o **comprovante** (print) neste canal\n2. Clique em **Registrar Farm / Venda**\n3. Informe o item e a quantidade\n\n-# Visível apenas para você e a gerência.',
+      'Este é o seu espaço individual na facção.\n\n### Como registrar\n1. Clique em **Registrar Farm**\n2. Informe o item e a quantidade\n3. Anexe a **imagem** do comprovante\n\n-# Visível apenas para você e a gerência.',
     )],
     components: [new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('farm:abrir').setLabel('Registrar Farm / Venda').setEmoji('🌸').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('farm:abrir').setLabel('Registrar Farm').setEmoji('🌸').setStyle(ButtonStyle.Secondary),
     )],
   }).catch((erro) => console.error('[canal farm]', erro.message));
   return canal;

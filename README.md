@@ -5,7 +5,7 @@ Requer **Node.js 22+**.
 ## 1. Developer Portal (https://discord.com/developers/applications)
 1. **New Application** → em **General Information**, copie o *Application ID* (`CLIENT_ID`).
 2. **Bot** → **Reset Token** e copie (`DISCORD_TOKEN`).
-3. **Bot** → **Privileged Gateway Intents** → ative **Message Content Intent** (usada no transcript). As outras privilegiadas não são necessárias.
+3. **Bot** → **Privileged Gateway Intents** → ative **Server Members Intent** (lista de recrutadores) e **Message Content Intent** (transcript).
 4. Convide o bot (troque `SEU_CLIENT_ID`):
    `https://discord.com/oauth2/authorize?client_id=SEU_CLIENT_ID&scope=bot+applications.commands&permissions=402770960`
 
@@ -27,7 +27,7 @@ npm start
 ```
 
 ## 4. Painéis
-Em cada canal desejado: `/painel tipo:` Setagem, Farm / Venda, Tickets ou Calendário de ações.
+Em cada canal desejado: `/painel tipo:` Setagem, Farm, Vendas, Gerador de Embed, Tickets ou Calendário de ações.
 
 ## 5. Permissões (só Administrador)
 `/permissao permitir|bloquear|remover|listar`. Sem configuração, valem os cargos do `.env`.
@@ -42,12 +42,23 @@ Ao **permitir** um cargo numa ação, só os cargos permitidos passam a poder (i
 Criado na aprovação da setagem, na `CATEGORIA_FARM_ID` (máximo de 50 canais por categoria).
 Para quem já era membro: `/canal-farm membro:`.
 
+## Escalação
+1. `/definir-escalacao canal:` uma vez (sem isso, usa `CANAL_ACOES_ID`).
+2. Agende pelo painel do calendário (só marca a data).
+3. No dia, `/escalacao` publica as ações de hoje. Para ação marcada na hora, `/escalacao-agora`.
+
+## Vendas, parcerias e embeds
+- `/painel tipo:Farm` e `/painel tipo:Vendas e calculadora`, cada um no seu canal.
+- `/definir-vendas canal:` separa os registros de venda dos de farm.
+- `/parceria adicionar|remover|listar` alimenta a calculadora.
+- `/painel tipo:Gerador de Embed` (permissão `embeds`).
+
 ## Comandos
 | Comando | Permissão |
 |---|---|
 | `/permissao` | Administrador |
 | `/painel` | paineis |
-| `/criar-lista` `/limpar-calendario` | acoes_gerenciar |
+| `/definir-escalacao` `/escalacao` `/escalacao-agora` `/limpar-calendario` | acoes_gerenciar |
 | `/resetar-farm` `/canal-farm` | farm_gerenciar |
 | `/advertencia` | advertir |
 | `/ranking` `/meta` | farm_registrar |
@@ -74,7 +85,11 @@ faccao-bot/
     ├── commands/
     │   ├── advertencia.js
     │   ├── canal-farm.js
-    │   ├── criar-lista.js
+    │   ├── definir-escalacao.js
+    │   ├── definir-vendas.js
+    │   ├── parceria.js
+    │   ├── escalacao.js
+    │   ├── escalacao-agora.js
     │   ├── limpar-calendario.js
     │   ├── meta.js
     │   ├── painel.js
@@ -90,6 +105,8 @@ faccao-bot/
     │   ├── loader.js
     │   └── components/          # botões, menus e modals
     │       ├── acao.js
+    │       ├── calc.js
+    │       ├── embed.js
     │       ├── farm.js
     │       ├── lista.js
     │       ├── setagem.js
@@ -110,6 +127,7 @@ faccao-bot/
         ├── canais.js
         ├── categorias.js
         ├── datas.js
+        ├── escalacao.js
         ├── eventoView.js
         ├── logs.js
         ├── modal.js

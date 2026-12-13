@@ -29,17 +29,17 @@ function montarEvento(evento) {
     ...(reserva.length ? [{ name: `⏳ Reserva ・ ${reserva.length}`, value: limitarLinhas(numerar(reserva), 1024) }] : []),
   ];
 
-  const embed = criarEmbed(`${acao ? '⚔️' : '🎯'} ・ ${evento.nome}`.slice(0, 256))
+  const embed = criarEmbed(`🌸 ・ Escalação ・ ${evento.nome}`.slice(0, 256))
     .setDescription(`${barra(titulares.length, evento.vagas)} **${Math.max(evento.vagas - titulares.length, 0)}** vaga(s) disponível(is)`)
     .addFields(campos)
-    .setFooter({ text: `🌸 ${acao ? 'Ação' : 'Lista'} #${evento.id}` });
+    .setFooter({ text: `🌸 ${acao ? 'Ação agendada' : 'Ação na hora'} #${evento.id}` });
 
   const prefixo = acao ? 'acao' : 'lista';
   const id = (nome) => `${prefixo}:${nome}:${evento.id}`;
   const linha = new ActionRowBuilder().addComponents(
-    botao(id('entrar'), acao ? 'Participar' : 'Inscrever-se', '🩷', travado),
-    botao(id('sair'), 'Sair da Lista', '🌸', travado),
-    botao(id(acao ? 'cancelar' : 'encerrar'), acao ? 'Cancelar Ação' : 'Encerrar Lista', '🎀', travado),
+    botao(id('entrar'), 'Participar', '🩷', travado),
+    botao(id('sair'), 'Sair da Escalação', '🌸', travado),
+    botao(id(acao ? 'cancelar' : 'encerrar'), acao ? 'Cancelar Ação' : 'Encerrar Escalação', '🎀', travado),
   );
 
   return { embeds: [embed], components: [linha] };

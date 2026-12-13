@@ -1,23 +1,54 @@
 // Fluxo de setagem: painel → modal → aprovação da gerência.
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require('discord.js');
+const {
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder,
+  LabelBuilder, StringSelectMenuBuilder, UserSelectMenuBuilder,
+} = require('discord.js');
 const config = require('../../config');
 const setagens = require('../../database/setagemRepo');
 const { campo, criarModal, valor } = require('../../utils/modal');
-const { exigir } = require('../../utils/permissoes');
+const { exigir, cargosDe } = require('../../utils/permissoes');
 const { garantirCanalFarm } = require('../../utils/canais');
 const { responder, adiar } = require('../../utils/respostas');
 const { enviarLog } = require('../../utils/logs');
 const { limpar, criarEmbed, comoEmbed, ROSA } = require('../../utils/texto');
 
-const abrirModal = (interaction) =>
-  interaction.showModal(
+function recrutadores(guild) {
+  const membros = cargosDe('recrutador').flatMap((id) => [...(guild.roles.cache.get(id)?.members.values() ?? [])]);
+  return [...new Map(membros.filter((m) => !m.user.bot).map((m) => [m.id, m])).values()]
+    .sort((a, b) => a.displayName.localeCompare(b.displayName, 'pt-BR'));
+}
+
+/** Menus aceitam 25 opções: até 50 nomes usa dois menus; acima disso, busca de usuários. */
+function camposRecrutador(lista) {
+  if (lista.length > 50) {
+    return [new LabelBuilder().setLabel('Quem recrutou')
+      .setUserSelectMenuComponent(new UserSelectMenuBuilder().setCustomId('recrutador'))];
+  }
+  const partes = [lista.slice(0, 25), lista.slice(25)].filter((parte) => parte.length);
+  return partes.map((parte, i) => {
+    const menu = new StringSelectMenuBuilder()
+      .setCustomId(`recrutador${i || ''}`)
+      .setPlaceholder('Selecione o recrutador')
+      .addOptions(parte.map((m) => ({
+        label: m.displayName.slice(0, 100), value: m.id, description: `@${m.user.username}`.slice(0, 100),
+      })));
+    if (partes.length > 1) menu.setRequired(false).setMinValues(0);
+    return new LabelBuilder().setLabel(i ? 'Quem recrutou (mais nomes)' : 'Quem recrutou').setStringSelectMenuComponent(menu);
+  });
+}
+
+function abrirModal(interaction) {
+  const lista = recrutadores(interaction.guild);
+  if (!lista.length) return responder(interaction, '❌ Nenhum recrutador disponível no momento. Avise a gerência.');
+  return interaction.showModal(
     criarModal('setagem:enviar', '🌸 Ficha de Setagem',
       campo('nome', 'Nome do Player', { max: 40, exemplo: 'Nome e sobrenome no RP' }),
       campo('passaporte', 'ID (passaporte na cidade)', { max: 10, exemplo: 'Ex: 1234' }),
       campo('telefone', 'Número (formato 000-000)', { max: 7, exemplo: '000-000' }),
-      campo('recrutador', 'Quem recrutou', { max: 60, exemplo: 'Nome de quem te recrutou' }),
+      ...camposRecrutador(lista),
     ),
   );
+}
 
 /** Aceita "000-000" ou 6 dígitos; retorna no formato 000-000, ou null. */
 function formatarNumero(texto) {
@@ -34,10 +65,14 @@ async function enviar(interaction) {
     nome: valor(interaction, 'nome'),
     passaporte: valor(interaction, 'passaporte'),
     telefone: formatarNumero(valor(interaction, 'telefone')),
-    recrutador: valor(interaction, 'recrutador'),
   };
+  const escolhidos = ['recrutador', 'recrutador1'].flatMap((id) => interaction.fields.fields.get(id)?.values ?? []);
   if (!dados.telefone) return responder(interaction, '❌ Número inválido. Use o formato **000-000**.');
-  if (!dados.nome || !dados.recrutador) return responder(interaction, '❌ Preencha todos os campos.');
+  if (!dados.nome) return responder(interaction, '❌ Informe o nome do player.');
+  if (escolhidos.length !== 1) return responder(interaction, '❌ Selecione **um** recrutador.');
+  const recrutador = recrutadores(interaction.guild).find((m) => m.id === escolhidos[0]);
+  if (!recrutador) return responder(interaction, '❌ A pessoa escolhida não tem o cargo de recrutador.');
+  dados.recrutador = `<@${recrutador.id}> ・ ${limpar(recrutador.displayName)}`;
   if (!/^\d+$/.test(dados.passaporte)) return responder(interaction, '❌ O ID deve conter apenas números.');
 
   const id = setagens.criar(dados);
@@ -54,7 +89,7 @@ async function enviar(interaction) {
       { name: '👤 Nome do Player', value: limpar(dados.nome), inline: true },
       { name: '🪪 ID', value: `\`${dados.passaporte}\``, inline: true },
       { name: '📱 Número', value: `\`${dados.telefone}\``, inline: true },
-      { name: '🤝 Quem recrutou', value: limpar(dados.recrutador) },
+      { name: '🤝 Quem recrutou', value: dados.recrutador },
     );
   if (dono) embed.addFields({ name: '🎀 Atenção', value: `Este ID já está cadastrado para <@${dono}>.` });
 

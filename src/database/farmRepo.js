@@ -21,4 +21,10 @@ const ranking = (tipo) =>
 
 const resetar = () => db.prepare('UPDATE farm SET resetado_em = unixepoch() WHERE resetado_em IS NULL').run().changes;
 
-module.exports = { registrar, total, porItem, ranking, resetar };
+const parcerias = () => db.prepare('SELECT nome, desconto FROM parcerias ORDER BY nome').all();
+const salvarParceria = (nome, desconto) =>
+  db.prepare(`INSERT INTO parcerias (nome, desconto) VALUES (?, ?)
+              ON CONFLICT (nome) DO UPDATE SET desconto = excluded.desconto`).run(nome, desconto);
+const removerParceria = (nome) => db.prepare('DELETE FROM parcerias WHERE nome = ?').run(nome).changes > 0;
+
+module.exports = { registrar, total, porItem, ranking, resetar, parcerias, salvarParceria, removerParceria };

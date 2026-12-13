@@ -1,4 +1,5 @@
 // Ações do calendário: agendar, participar, sair e cancelar.
+const { ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
 const config = require('../../config');
 const eventos = require('../../database/eventoRepo');
 const { campo, criarModal, valor } = require('../../utils/modal');
@@ -9,7 +10,7 @@ const { barrarAdvertido } = require('../../utils/advertencia');
 const { montarEvento } = require('../../utils/eventoView');
 const { atualizarCalendario } = require('../../utils/calendario');
 const { lerData, lerHorario, curta, hojeISO } = require('../../utils/datas');
-const { limpar, criarEmbed } = require('../../utils/texto');
+const { limpar, criarEmbed, aviso } = require('../../utils/texto');
 
 const fichaAcao = (titulo, evento, responsavel) =>
   criarEmbed(titulo).addFields(
@@ -50,21 +51,44 @@ async function criar(interaction) {
     tipo: 'acao', nome, data: data.iso, horario, vagas,
     observacao: valor(interaction, 'observacao') || null, criadorId: interaction.user.id,
   });
-  try {
-    const canal = await interaction.client.channels.fetch(config.canalAcoes);
-    const mensagem = await canal.send(montarEvento(eventos.obter(id)));
-    eventos.definirMensagem(id, canal.id, mensagem.id);
-  } catch (erro) {
-    eventos.remover(id);
-    console.error('[ação]', erro);
-    return responder(interaction, '❌ Não consegui publicar no canal de ações.');
-  }
-
   await atualizarCalendario(interaction.client);
   await enviarLog(interaction.client, config.canalLogAcoes, {
     embeds: [fichaAcao('🌸 ・ Ação agendada', eventos.obter(id), interaction.user.id)],
   });
-  return responder(interaction, `✅ **${limpar(nome)}** agendada para ${curta(data.iso)} às ${horario}.\nPublicada em <#${config.canalAcoes}> e no calendário.`);
+  return responder(interaction, `✅ **${limpar(nome)}** agendada para ${curta(data.iso)} às ${horario}.\nJá está no calendário. No dia, use \`/escalacao\`.`);
+}
+
+/** Menu do painel para cancelar ações, mesmo antes de a escalação ser publicada. */
+async function listarCancelaveis(interaction) {
+  if (!(await exigir(interaction, 'acoes_gerenciar'))) return;
+  const acoes = eventos.acoesDesde(hojeISO()).slice(0, 25);
+  if (!acoes.length) return responder(interaction, 'Não há ações para cancelar.');
+  await responder(interaction, {
+    content: 'Selecione a ação que deseja cancelar.',
+    components: [new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder().setCustomId('acao:cancelarsel').setPlaceholder('Escolha a ação').addOptions(
+        acoes.map((a) => ({ label: a.nome.slice(0, 100), value: String(a.id), description: `${curta(a.data)} às ${a.horario}`, emoji: '🎀' })),
+      ),
+    )],
+  });
+}
+
+async function cancelarSelecionada(interaction) {
+  if (!(await exigir(interaction, 'acoes_gerenciar'))) return;
+  await interaction.deferUpdate();
+  const evento = eventos.obter(Number(interaction.values[0]));
+  if (!evento || evento.status !== 'aberto') return responder(interaction, 'Essa ação não está mais ativa.');
+
+  eventos.definirStatus(evento.id, 'cancelado');
+  if (evento.mensagem_id) {
+    const canal = await interaction.client.channels.fetch(evento.canal_id).catch(() => null);
+    await canal?.messages.edit(evento.mensagem_id, montarEvento(eventos.obter(evento.id))).catch(() => {});
+  }
+  await atualizarCalendario(interaction.client);
+  await enviarLog(interaction.client, config.canalLogAcoes, {
+    embeds: [fichaAcao('🎀 ・ Ação cancelada', evento, interaction.user.id)],
+  });
+  await interaction.editReply({ embeds: [aviso(`✅ **${limpar(evento.nome)}** foi cancelada.`)], components: [] });
 }
 
 async function clicar(interaction, acao, id) {
@@ -89,10 +113,10 @@ async function clicar(interaction, acao, id) {
 
   if (acao === 'entrar') {
     const resultado = eventos.inscrever(evento, interaction.user.id);
-    if (resultado === 'repetido') return responder(interaction, 'Você já está na lista.');
+    if (resultado === 'repetido') return responder(interaction, 'Você já está na escalação.');
     if (resultado === 'lotado') return responder(interaction, '🚫 Vagas esgotadas.');
   } else if (!eventos.sair(evento, interaction.user.id).saiu) {
-    return responder(interaction, 'Você não está na lista.');
+    return responder(interaction, 'Você não está na escalação.');
   }
   await interaction.update(montarEvento(evento));
 }
@@ -102,6 +126,8 @@ module.exports = {
   execute(interaction, acao, arg) {
     if (acao === 'agendar') return agendar(interaction);
     if (acao === 'criar') return criar(interaction);
+    if (acao === 'listarcancelar') return listarCancelaveis(interaction);
+    if (acao === 'cancelarsel') return cancelarSelecionada(interaction);
     return clicar(interaction, acao, Number(arg));
   },
 };

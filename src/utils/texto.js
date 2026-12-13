@@ -59,4 +59,4 @@ function lerQuantidade(texto) {
   return valor > 0 && valor <= 1e12 ? valor : null;
 }
 
-module.exports = { ROSA, criarEmbed, aviso, comoEmbed, barra, limpar, numero, limitarLinhas, lerQuantidade };
+module.exports = { ROSA, RODAPE, criarEmbed, aviso, comoEmbed, barra, limpar, numero, limitarLinhas, lerQuantidade };

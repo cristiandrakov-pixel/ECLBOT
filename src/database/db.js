@@ -56,7 +56,7 @@ db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS ticket_aberto
     ON tickets (user_id, categoria) WHERE status <> 'fechado';
 
-  -- tipo: 'acao' (calendário) ou 'lista' (/criar-lista)
+  -- tipo: 'acao' (calendário) ou 'lista' (/escalacao-agora)
   CREATE TABLE IF NOT EXISTS eventos (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     tipo       TEXT NOT NULL CHECK (tipo IN ('acao', 'lista')),
@@ -99,6 +99,11 @@ db.exec(`
     criado_em    INTEGER NOT NULL DEFAULT (unixepoch()),
     expira_em    INTEGER,
     removida_por TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS parcerias (
+    nome     TEXT PRIMARY KEY COLLATE NOCASE,
+    desconto INTEGER NOT NULL CHECK (desconto BETWEEN 1 AND 100)
   );
 
   CREATE TABLE IF NOT EXISTS paineis (

@@ -36,6 +36,7 @@ function montarCalendario() {
     .addFields(campos);
   const linha = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('acao:agendar').setLabel('Agendar Nova Ação').setEmoji('🌸').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('acao:listarcancelar').setLabel('Cancelar Ação').setEmoji('🎀').setStyle(ButtonStyle.Secondary),
   );
   return { embeds: [embed], components: [linha] };
 }

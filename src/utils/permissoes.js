@@ -14,12 +14,18 @@ const PERMISSOES = {
   acoes_gerenciar: { nome: 'Gerenciar ações e listas', padrao: 'gerente' },
   acoes_participar: { nome: 'Participar de ações e listas', padrao: 'membro' },
   advertir: { nome: 'Aplicar advertências', padrao: 'gerente' },
+  embeds: { nome: 'Gerar embeds', padrao: 'gerente' },
+  recrutador: { nome: 'Aparecer como recrutador', padrao: 'recrutador' },
 };
 
 function regras(acao) {
   const linhas = repo.listar(acao);
   const porModo = (modo) => linhas.filter((l) => l.modo === modo).map((l) => l.cargo_id);
-  const padrao = PERMISSOES[acao].padrao === 'membro' ? [config.cargoMembro, config.cargoGerente] : [config.cargoGerente];
+  const padrao = {
+    gerente: [config.cargoGerente],
+    membro: [config.cargoMembro, config.cargoGerente],
+    recrutador: [config.cargoRecrutador],
+  }[PERMISSOES[acao].padrao];
   const permitidos = porModo('permitir');
   return { permitidos: permitidos.length ? permitidos : padrao, bloqueados: porModo('bloquear') };
 }

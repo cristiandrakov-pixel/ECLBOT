@@ -16,6 +16,10 @@ module.exports = {
     console.log(`Online como ${client.user.tag}`);
     if (!client.guilds.cache.has(config.guildId)) console.warn('O bot não está no servidor GUILD_ID.');
 
+    // Carrega os membros para que a lista de recrutadores abra na hora.
+    await client.guilds.cache.get(config.guildId)?.members.fetch()
+      .catch((erro) => console.error('[membros]', erro.message));
+
     await atualizarCalendario(client);
 
     // Redesenha o calendário quando o dia vira (e, com isso, a semana).

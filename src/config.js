@@ -27,6 +27,8 @@ if (faltando.length) {
 const config = Object.fromEntries(
   Object.entries(CHAVES).map(([chave, env]) => [chave, process.env[env].trim()]),
 );
+// Cargo cujos membros aparecem em "Quem recrutou".
+config.cargoRecrutador = process.env.CARGO_RECRUTADOR_ID?.trim() || '1572428048463302676';
 config.timezone = process.env.TIMEZONE?.trim() || 'America/Sao_Paulo';
 
 module.exports = config;
